@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Схема спадкоємності блюзових гітарних традицій</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;height:100vh;font-family:'Segoe UI',sans-serif;transition:background .4s}
+body.dark{background:#06060e;color:#d0d8e0}
+body.light{background:#f0f2f5;color:#2a2a3a}
+#header{position:fixed;top:0;left:0;right:0;z-index:100;padding:14px 0 24px;pointer-events:none;display:flex;flex-direction:column;align-items:center;transition:background .4s}
+body.dark #header{background:linear-gradient(180deg,#06060eee 50%,transparent)}
+body.light #header{background:linear-gradient(180deg,#f0f2f5ee 50%,transparent)}
+#header>*{pointer-events:auto}
+h1{font-size:16px;font-weight:300;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+body.dark h1{color:#8898b0} body.light h1{color:#4a5568}
+#controls{display:flex;align-items:center;gap:12px}
+#search{padding:6px 14px;border-radius:20px;width:220px;font-size:13px;outline:none;border:1px solid;transition:all .3s}
+body.dark #search{background:#0e1020;border-color:#1e2840;color:#c0d0e0}
+body.light #search{background:#fff;border-color:#c0c8d0;color:#2a2a3a}
+#themeBtn{width:32px;height:32px;border-radius:50%;border:1px solid;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .3s}
+body.dark #themeBtn{background:#12182a;border-color:#2a3a5a;color:#c0d0e0}
+body.light #themeBtn{background:#fff;border-color:#c0c8d0;color:#4a5568}
+#themeBtn:hover{transform:scale(1.1)}
+
+.draggable{position:fixed;z-index:100;border-radius:8px;transition:box-shadow .2s}
+.drag-handle{cursor:move;padding:4px 8px;font-size:9px;text-transform:uppercase;letter-spacing:1px;opacity:.4;user-select:none;text-align:center}
+.drag-handle:hover{opacity:.7}
+.draggable:active{box-shadow:0 4px 20px #00000044}
+
+#legend{top:50%;right:22%;transform:translateY(-50%);font-size:10px;padding:4px 12px 10px}
+body.dark #legend{background:#0a0e1acc;border:1px solid #1a2a44;color:#7a8a9a}
+body.light #legend{background:#ffffffcc;border:1px solid #d0d4da;color:#5a6a7a}
+.leg-item{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer;padding:2px 6px;border-radius:8px;transition:all .2s;user-select:none;border:1px solid transparent}
+.leg-item:hover{opacity:.8}
+.leg-item.active{border-color:currentColor}
+body.dark .leg-item.active{background:#1a2a44}
+body.light .leg-item.active{background:#d8e0ea}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+#info{bottom:20px;left:22%;border-radius:12px;padding:4px 20px 14px;max-width:380px;font-size:12px;display:none;backdrop-filter:blur(10px)}
+body.dark #info{background:#0a0e1aee;border:1px solid #1a2a44}
+body.light #info{background:#ffffffee;border:1px solid #d0d4da}
+#info h3{font-size:15px;font-weight:400;margin-bottom:3px;letter-spacing:.5px}
+body.dark #info h3{color:#80c0f0} body.light #info h3{color:#2060a0}
+#info .years{font-size:11px} body.dark #info .years{color:#6688aa} body.light #info .years{color:#6a7a8a}
+#info .style{margin:3px 0;font-style:italic;font-size:11px;color:#7a8a9a}
+#info .links{margin-top:6px} #info .links b{font-size:11px;font-weight:500}
+#info .links span{display:inline-block;padding:2px 9px;border-radius:12px;margin:2px 3px 2px 0;font-size:11px;cursor:pointer;border:1px solid;transition:all .15s}
+body.dark #info .links span{background:#12182a;border-color:#1a2a44}
+body.light #info .links span{background:#e8ecf0;border-color:#c0c8d0}
+#info .links span:hover{opacity:.8}
+#info .pred{color:#d08040} #info .succ{color:#40b080}
+#info .close-btn{position:absolute;top:8px;right:12px;cursor:pointer;font-size:16px;opacity:.5;transition:opacity .2s}
+#info .close-btn:hover{opacity:1}
+
+canvas{display:block;cursor:grab} canvas:active{cursor:grabbing}
+#help{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;z-index:50}
+body.dark #help{color:#3a4a5a} body.light #help{color:#a0a8b0}
+</style>
+</head>
+<body class="dark">
+<div id="header">
+<h1>Схема спадкоємності блюзових гітарних традицій</h1>
+<div id="controls">
+<input type="text" id="search" placeholder="Пошук виконавця...">
+<button id="themeBtn" title="Перемкнути тему">🌙</button>
+</div>
+</div>
+<div id="legend" class="draggable"><div class="drag-handle">⠿ легенда</div><div id="legend-items"></div></div>
+<div id="info" class="draggable"><div class="drag-handle">⠿ інфо</div><div id="info-content"></div></div>
+<div id="help">колесо = масштаб · перетягування = панорама · клік = інфо · клік на стиль = фільтр</div>
+<canvas id="canvas"></canvas>
+<script>
+const DATA = {"nodes":[{"id":"Алексіс Корнер","x":746.9,"y":1160.0,"birth":1928,"death":1984,"style":""},{"id":"Def Leppard","x":653.1,"y":276.4,"birth":null,"death":null,"style":""},{"id":"Guns N’","x":857.1,"y":225.8,"birth":null,"death":null,"style":""},{"id":"Jet","x":1040.8,"y":160.0,"birth":null,"death":null,"style":""},{"id":"Джон Мейолл","x":771.0,"y":908.8,"birth":1939,"death":2024,"style":""},{"id":"Джонні Вінтер","x":940.7,"y":483.7,"birth":null,"death":null,"style":""},{"id":"Guns N' Roses","x":1347.5,"y":167.3,"birth":null,"death":null,"style":""},{"id":"The Animals","x":1616.4,"y":355.8,"birth":null,"death":null,"style":"блюз-рок, ритм-енд-блюз, британський блюз, рок-н-ролл"},{"id":"The Beatles","x":1518.7,"y":808.8,"birth":null,"death":null,"style":""},{"id":"The Crickets","x":271.3,"y":595.6,"birth":null,"death":null,"style":""},{"id":"The Everly Brothers","x":426.2,"y":636.7,"birth":null,"death":null,"style":""},{"id":"The Kinks","x":648.4,"y":457.5,"birth":null,"death":null,"style":""},{"id":"The Police","x":736.1,"y":539.8,"birth":null,"death":null,"style":""},{"id":"The Rolling Stones","x":1040.3,"y":643.0,"birth":null,"death":null,"style":""},{"id":"The Who","x":1238.3,"y":288.0,"birth":null,"death":null,"style":""},{"id":"You Am I","x":1444.3,"y":389.2,"birth":null,"death":null,"style":""},{"id":"ZZ Top","x":1309.1,"y":587.7,"birth":null,"death":null,"style":"блюз-рок, хард-рок, південний рок, поп-рок"},{"id":"Ангус Янг","x":1165.3,"y":533.3,"birth":1955,"death":null,"style":"хард-рок, блюз-рок, рок-н-ролл"},{"id":"Альберт Коллінз","x":329.6,"y":1065.6,"birth":1932,"death":1993,"style":"блюз, блюз-рок, джамп-блюз"},{"id":"Альберт Кінг","x":797.1,"y":1264.9,"birth":1923,"death":1992,"style":"блюз"},{"id":"Альберт Лі","x":796.7,"y":665.4,"birth":1943,"death":null,"style":"кантрі, кантрі-рок, рокабіллі, рок-н-ролл"},{"id":"Бадді Вільямс","x":971.1,"y":970.5,"birth":null,"death":null,"style":""},{"id":"Бадді Дойл","x":1174.8,"y":698.1,"birth":null,"death":null,"style":""},{"id":"Бадді Голлі","x":1088.7,"y":401.6,"birth":null,"death":null,"style":""},{"id":"Бейбі Бой Воррен","x":1466.5,"y":1046.8,"birth":1919,"death":1977,"style":"блюз"},{"id":"Бела Барток","x":1270.8,"y":776.3,"birth":null,"death":null,"style":""},{"id":"Блайнд Бой Фуллер","x":1627.2,"y":1297.5,"birth":null,"death":null,"style":""},{"id":"Блайнд Лемон Джефферсон","x":588.9,"y":989.8,"birth":null,"death":null,"style":""},{"id":"Боб Ділан","x":1133.1,"y":1362.9,"birth":1941,"death":null,"style":"фолк, кантрі, блюз"},{"id":"Браян Лі","x":856.7,"y":978.7,"birth":null,"death":null,"style":""},{"id":"Бі Бі Кінг","x":915.7,"y":1175.4,"birth":1925,"death":2015,"style":"блюз, рок"},{"id":"Біг Джим Салліван","x":1289.1,"y":915.7,"birth":null,"death":null,"style":""},{"id":"Віллі Браун","x":1254.1,"y":1044.1,"birth":null,"death":null,"style":""},{"id":"Віспірінг Сміт","x":1414.5,"y":884.6,"birth":null,"death":null,"style":""},{"id":"Гітар Слім","x":1652.3,"y":958.3,"birth":null,"death":null,"style":""},{"id":"Девід Гілмор","x":1257.2,"y":1402.3,"birth":1946,"death":null,"style":"прогресивний рок, арт-рок, психоделічний рок, блюз-рок, експериментальний рок"},{"id":"Ден Ауербах","x":763.0,"y":1491.4,"birth":1979,"death":null,"style":"блюз, блюз-рок, гаражний рок"},{"id":"Джеймс Бертон","x":432.4,"y":1075.7,"birth":null,"death":null,"style":""},{"id":"Джеррі Лі Льюїс","x":580.6,"y":799.1,"birth":null,"death":null,"style":""},{"id":"Джефф Бек","x":1109.9,"y":923.5,"birth":1944,"death":2023,"style":"інструментальний рок, блюз, хард-рок, електроніка, джаз-фьюжн, прогресивний рок"},{"id":"Джиммі Браєнт","x":1002.2,"y":770.7,"birth":null,"death":null,"style":""},{"id":"Джиммі Докінс","x":1195.2,"y":1316.7,"birth":1939,"death":2013,"style":"соул, блюз"},{"id":"Джиммі Пейдж","x":1278.4,"y":1176.3,"birth":1944,"death":null,"style":"хард-рок, блюз-рок, фолк-рок, прогресивний рок"},{"id":"Джиммі Рід","x":1013.6,"y":1441.7,"birth":1925,"death":1976,"style":"блюз"},{"id":"Джин Вінсент","x":1723.6,"y":800.9,"birth":null,"death":null,"style":""},{"id":"Джон Маєр","x":519.5,"y":1161.2,"birth":1977,"death":null,"style":"альтернативний рок, рок, соул, інді-рок, фолк-рок, блюз-рок, софт-рок, акустична музика, поп, національна музика, поп-рок, кантрі-рок, кантрі, білий соулд і блюз"},{"id":"Джон Фей","x":898.4,"y":1387.5,"birth":1939,"death":2001,"style":"блюз, фолк, кантрі"},{"id":"Джон Гаммонд мол.","x":618.1,"y":1132.2,"birth":null,"death":null,"style":""},{"id":"Джонні Кеш","x":665.7,"y":1286.4,"birth":null,"death":null,"style":""},{"id":"Джоні Мітчелл","x":1047.0,"y":1089.9,"birth":null,"death":null,"style":""},{"id":"Бадді Гай","x":1231.9,"y":1494.5,"birth":1936,"death":null,"style":"електрик-блюз, чікаго-блюз"},{"id":"Джордж Бенсон","x":1287.1,"y":1785.7,"birth":1943,"death":null,"style":"поп, ритм-енд-блюз, джаз, фанк"},{"id":"Джордж Гаррісон","x":1471.6,"y":1234.2,"birth":1943,"death":2001,"style":"рок, психоделічний рок, рок-н-ролл, прогресивний рок, етно-рок, фолк-рок, поп-рок"},{"id":"Джуніор Кімбро","x":1754.2,"y":1238.4,"birth":null,"death":null,"style":""},{"id":"Джимі Гендрікс","x":523.6,"y":1327.7,"birth":1942,"death":1970,"style":"хард-рок, блюз-рок, есід-рок, психоделічний рок"},{"id":"Дуейн Оллмен","x":360.2,"y":1480.9,"birth":null,"death":null,"style":""},{"id":"Дерек Тракс","x":483.1,"y":1477.4,"birth":1979,"death":null,"style":"блюз-рок, південний рок, джем-рок, етнічна музика, джаз-фьюжн"},{"id":"Дюк Еллінгтон","x":598.5,"y":1544.3,"birth":null,"death":null,"style":""},{"id":"Едді Тейлор","x":883.3,"y":1277.7,"birth":null,"death":null,"style":""},{"id":"Елвіс Преслі","x":1075.6,"y":1547.6,"birth":1935,"death":1977,"style":"кантрі"},{"id":"Елмор Джеймс","x":925.2,"y":1598.4,"birth":1918,"death":1963,"style":"блюз, ритм-н-блюз, рок-н-ролл"},{"id":"Ерік Клептон","x":1129.0,"y":1121.3,"birth":1945,"death":null,"style":"блюз-рок"},{"id":"Кенні Вейн Шеперд","x":1515.9,"y":1374.8,"birth":1977,"death":null,"style":"блюз, блюз-рок, хард-рок"},{"id":"Кларенс Браун","x":220.2,"y":1625.9,"birth":1924,"death":2005,"style":"соул, блюз"},{"id":"Кларенс Вайт","x":211.6,"y":1422.4,"birth":null,"death":null,"style":""},{"id":"Курт Кобейн","x":504.5,"y":1635.6,"birth":1967,"death":1994,"style":"рок, блюзові соло в рок-музиці"},{"id":"Кіт Річардс","x":822.1,"y":1572.2,"birth":1943,"death":null,"style":"рок, блюз-рок, рок-н-рол, ритм-енд-блюз"},{"id":"Лед Беллі","x":889.3,"y":1489.5,"birth":1888,"death":1949,"style":"блюз, фолк"},{"id":"Лейзі Лестер","x":1140.7,"y":1738.9,"birth":null,"death":null,"style":""},{"id":"Леонард Коен","x":1445.8,"y":1694.2,"birth":null,"death":null,"style":""},{"id":"Леонард Чесс","x":1580.9,"y":1527.9,"birth":null,"death":null,"style":""},{"id":"Лоуелл Фулсон","x":1361.3,"y":1220.0,"birth":1921,"death":1999,"style":"соул, блюз"},{"id":"Луї Армстронг","x":322.8,"y":1770.0,"birth":null,"death":null,"style":""},{"id":"Мадді Вотерс","x":1022.6,"y":1269.5,"birth":1913,"death":1983,"style":"блюз, чиказький блюз, дельта-блюз, кантрі-блюз, ритм-н-блюз, рок"},{"id":"Марк Нопфлер","x":796.5,"y":1980.9,"birth":1949,"death":null,"style":"рок, кельтський рок, кантрі, блюз, рутс-рок"},{"id":"Мемфіс Мінні","x":1022.9,"y":1856.8,"birth":null,"death":null,"style":""},{"id":"Мік Джаггер","x":762.3,"y":1780.3,"birth":null,"death":null,"style":""},{"id":"Мік Тейлор","x":1166.7,"y":1570.6,"birth":1949,"death":null,"style":"рок, блюз-рок, хард-рок"},{"id":"Ніл Янг","x":1511.4,"y":1838.6,"birth":null,"death":null,"style":""},{"id":"Отіс Раш","x":1333.4,"y":1549.3,"birth":1934,"death":2018,"style":"соул, блюз, чиказький блюз, електрик-блюз, ритм-н-блюз"},{"id":"Патті Сміт","x":1840.0,"y":1533.8,"birth":null,"death":null,"style":""},{"id":"Пітер Грін","x":160.0,"y":1731.6,"birth":null,"death":null,"style":""},{"id":"Раві Шанкар","x":524.2,"y":1748.4,"birth":null,"death":null,"style":""},{"id":"Роберт Крей","x":542.9,"y":1866.6,"birth":null,"death":null,"style":""},{"id":"Роберт Джонсон","x":716.9,"y":1616.6,"birth":1911,"death":1938,"style":"дельта-блюз, кантрі-блюз"},{"id":"Роберт Найтгок","x":880.9,"y":2018.9,"birth":null,"death":null,"style":""},{"id":"Роберт Плант","x":1210.8,"y":1855.9,"birth":null,"death":null,"style":""},{"id":"Рой Б'юкенен","x":1676.0,"y":1908.8,"birth":null,"death":null,"style":""},{"id":"Річі Блекмор","x":1691.7,"y":1497.2,"birth":1945,"death":null,"style":"хард-рок, фолк-рок, блюз-рок, важкий метал"},{"id":"Скотті Мур","x":1613.9,"y":1698.0,"birth":null,"death":null,"style":""},{"id":"Слім Гарпо","x":385.5,"y":1984.9,"birth":null,"death":null,"style":""},{"id":"Смайлі Льюїс","x":556.2,"y":2026.8,"birth":null,"death":null,"style":""},{"id":"Сан Гаус","x":685.5,"y":1999.2,"birth":1902,"death":1988,"style":"блюз, кантрі, дельта-блюз"},{"id":"Санні Бой Вільямсон","x":908.4,"y":2170.6,"birth":null,"death":null,"style":""},{"id":"Стіві Вандер","x":1053.9,"y":2071.3,"birth":null,"death":null,"style":""},{"id":"Стіві Рей Вон","x":871.7,"y":1670.0,"birth":1954,"death":1990,"style":"блюз, блюз-рок, фанк, техаський блюз"},{"id":"Томмі Еммануель","x":1342.2,"y":1941.8,"birth":1955,"death":null,"style":"рок, фолк, кантрі, блюз"},{"id":"Ті-Боун Вокер","x":964.0,"y":1685.1,"birth":1910,"death":1975,"style":"електрик-блюз, чиказький блюз, техаський блюз, джамп-блюз"},{"id":"Ті-Модел Форд","x":1467.2,"y":2053.2,"birth":null,"death":null,"style":""},{"id":"Вес Монтгомері","x":676.3,"y":2221.8,"birth":1923,"death":1968,"style":"соул-джаз, смус-джаз, кросовер-джаз, мейнстрім-джаз, джаз-фьюжн, хард-боп"},{"id":"Фетс Доміно","x":789.5,"y":2252.9,"birth":null,"death":null,"style":""},{"id":"Гармоніка Френк Флойд","x":998.2,"y":2288.7,"birth":1908,"death":1984,"style":"блюз, кантрі, фолк"},{"id":"Генк Марвін","x":1111.0,"y":2334.5,"birth":null,"death":null,"style":""},{"id":"Чак Беррі","x":1365.0,"y":1326.6,"birth":1926,"death":2017,"style":"рок-н-рол"},{"id":"Чарлз Айвз","x":1182.6,"y":2182.5,"birth":null,"death":null,"style":""},{"id":"Чарлі Крісчен","x":1129.2,"y":1966.4,"birth":1916,"death":1942,"style":"свінг, бібоп"},{"id":"Чарлі Паттон","x":1232.0,"y":2440.0,"birth":1891,"death":1934,"style":"дельта-блюз, блюз, кантрі-блюз"},{"id":"Чет Аткінс","x":1396.9,"y":2276.9,"birth":1924,"death":2001,"style":"кантрі, джаз"},{"id":"Гері Мур","x":833.7,"y":1340.5,"birth":1952,"death":2011,"style":"блюз, блюз-рок, хард-рок, хеві-метал, джаз-фьюжн"},{"id":"Джо Бонамасса","birth":1977,"death":null,"style":"блюз-рок, хард-рок, блюз","x":950.5,"y":1242.5},{"id":"Кірк Гемметт","birth":1962,"death":null,"style":"треш-метал, хард-рок, блюз-рок","x":956.0,"y":1322.3},{"id":"Закк Вайлд","birth":1967,"death":null,"style":"хеві-метал, хард-рок, блюз-рок","x":1029.2,"y":1354.5},{"id":"Джон Сайкс","birth":1959,"death":null,"style":"хард-рок, хеві-метал, блюз-рок","x":967.3,"y":1399.8},{"id":"Слеш","birth":1965,"death":null,"style":"хард-рок, хеві-метал, блюз-рок","x":967.4,"y":1507.0},{"id":"Даг Олдріч","birth":1969,"death":null,"style":"хард-рок, хеві-метал, блюз-рок","x":928.1,"y":1449.2}],"edges":[{"from":"Алексіс Корнер","to":"Кіт Річардс"},{"from":"Алексіс Корнер","to":"Мік Джаггер"},{"from":"Алексіс Корнер","to":"Роберт Плант"},{"from":"Джон Мейолл","to":"Ерік Клептон"},{"from":"Джон Мейолл","to":"Мік Тейлор"},{"from":"Джон Мейолл","to":"Пітер Грін"},{"from":"The Animals","to":"ZZ Top"},{"from":"The Beatles","to":"ZZ Top"},{"from":"The Crickets","to":"Альберт Лі"},{"from":"The Everly Brothers","to":"Альберт Лі"},{"from":"The Kinks","to":"ZZ Top"},{"from":"The Police","to":"Джон Маєр"},{"from":"The Rolling Stones","to":"ZZ Top"},{"from":"The Who","to":"ZZ Top"},{"from":"Ангус Янг","to":"Def Leppard"},{"from":"Ангус Янг","to":"Guns N’"},{"from":"Ангус Янг","to":"Jet"},{"from":"Ангус Янг","to":"Guns N' Roses"},{"from":"Ангус Янг","to":"You Am I"},{"from":"Альберт Кінг","to":"Ерік Клептон"},{"from":"Альберт Кінг","to":"Отіс Раш"},{"from":"Альберт Кінг","to":"Роберт Крей"},{"from":"Альберт Кінг","to":"Стіві Рей Вон"},{"from":"Бадді Вільямс","to":"Томмі Еммануель"},{"from":"Бадді Дойл","to":"Бейбі Бой Воррен"},{"from":"Бадді Голлі","to":"Альберт Лі"},{"from":"Бела Барток","to":"Джон Фей"},{"from":"Блайнд Бой Фуллер","to":"Лоуелл Фулсон"},{"from":"Блайнд Бой Фуллер","to":"Гармоніка Френк Флойд"},{"from":"Блайнд Лемон Джефферсон","to":"Лоуелл Фулсон"},{"from":"Блайнд Лемон Джефферсон","to":"Ті-Боун Вокер"},{"from":"Боб Ділан","to":"The Beatles"},{"from":"Боб Ділан","to":"Джонні Кеш"},{"from":"Боб Ділан","to":"Леонард Коен"},{"from":"Боб Ділан","to":"Ніл Янг"},{"from":"Боб Ділан","to":"Патті Сміт"},{"from":"Браян Лі","to":"Кенні Вейн Шеперд"},{"from":"Бі Бі Кінг","to":"Альберт Коллінз"},{"from":"Бі Бі Кінг","to":"Альберт Кінг"},{"from":"Бі Бі Кінг","to":"Джон Маєр"},{"from":"Бі Бі Кінг","to":"Ерік Клептон"},{"from":"Біг Джим Салліван","to":"Річі Блекмор"},{"from":"Віллі Браун","to":"Роберт Джонсон"},{"from":"Гітар Слім","to":"Джиммі Докінс"},{"from":"Джеймс Бертон","to":"Джиммі Пейдж"},{"from":"Джеррі Лі Льюїс","to":"Альберт Лі"},{"from":"Джефф Бек","to":"ZZ Top"},{"from":"Джефф Бек","to":"Девід Гілмор"},{"from":"Джиммі Браєнт","to":"Альберт Лі"},{"from":"Джиммі Рід","to":"Боб Ділан"},{"from":"Джиммі Рід","to":"Віспірінг Сміт"},{"from":"Джиммі Рід","to":"Джон Гаммонд мол."},{"from":"Джиммі Рід","to":"Лейзі Лестер"},{"from":"Джиммі Рід","to":"Слім Гарпо"},{"from":"Джиммі Рід","to":"Стіві Вандер"},{"from":"Джин Вінсент","to":"Альберт Лі"},{"from":"Джон Фей","to":"Девід Гілмор"},{"from":"Джон Гаммонд мол.","to":"Джимі Гендрікс"},{"from":"Джоні Мітчелл","to":"Девід Гілмор"},{"from":"Джордж Гаррісон","to":"Девід Гілмор"},{"from":"Джуніор Кімбро","to":"Ден Ауербах"},{"from":"Джимі Гендрікс","to":"Девід Гілмор"},{"from":"Джимі Гендрікс","to":"Джон Маєр"},{"from":"Джимі Гендрікс","to":"Стіві Рей Вон"},{"from":"Дуейн Оллмен","to":"Дерек Тракс"},{"from":"Дуейн Оллмен","to":"Елмор Джеймс"},{"from":"Дюк Еллінгтон","to":"Кіт Річардс"},{"from":"Едді Тейлор","to":"Джиммі Рід"},{"from":"Елвіс Преслі","to":"Джиммі Пейдж"},{"from":"Елмор Джеймс","to":"Дерек Тракс"},{"from":"Ерік Клептон","to":"ZZ Top"},{"from":"Ерік Клептон","to":"Девід Гілмор"},{"from":"Кларенс Вайт","to":"Ден Ауербах"},{"from":"Лед Беллі","to":"Девід Гілмор"},{"from":"Лед Беллі","to":"Курт Кобейн"},{"from":"Леонард Чесс","to":"Чак Беррі"},{"from":"Лоуелл Фулсон","to":"Бі Бі Кінг"},{"from":"Луї Армстронг","to":"Кіт Річардс"},{"from":"Мадді Вотерс","to":"Джонні Вінтер"},{"from":"Мадді Вотерс","to":"Ангус Янг"},{"from":"Мадді Вотерс","to":"Бадді Гай"},{"from":"Мадді Вотерс","to":"Ерік Клептон"},{"from":"Мадді Вотерс","to":"Кіт Річардс"},{"from":"Мадді Вотерс","to":"Мік Тейлор"},{"from":"Мадді Вотерс","to":"Отіс Раш"},{"from":"Мемфіс Мінні","to":"Бейбі Бой Воррен"},{"from":"Отіс Раш","to":"Бадді Гай"},{"from":"Отіс Раш","to":"Стіві Рей Вон"},{"from":"Раві Шанкар","to":"Джордж Гаррісон"},{"from":"Роберт Джонсон","to":"Боб Ділан"},{"from":"Роберт Джонсон","to":"Ден Ауербах"},{"from":"Роберт Джонсон","to":"Ерік Клептон"},{"from":"Роберт Джонсон","to":"Кларенс Браун"},{"from":"Роберт Найтгок","to":"Ден Ауербах"},{"from":"Рой Б'юкенен","to":"Девід Гілмор"},{"from":"Річі Блекмор","to":"Девід Гілмор"},{"from":"Скотті Мур","to":"Джиммі Пейдж"},{"from":"Скотті Мур","to":"Кіт Річардс"},{"from":"Смайлі Льюїс","to":"Джиммі Докінс"},{"from":"Сан Гаус","to":"Кларенс Браун"},{"from":"Сан Гаус","to":"Мадді Вотерс"},{"from":"Сан Гаус","to":"Роберт Джонсон"},{"from":"Санні Бой Вільямсон","to":"Елмор Джеймс"},{"from":"Стіві Рей Вон","to":"Джон Маєр"},{"from":"Стіві Рей Вон","to":"Кенні Вейн Шеперд"},{"from":"Ті-Боун Вокер","to":"Альберт Коллінз"},{"from":"Ті-Боун Вокер","to":"Бі Бі Кінг"},{"from":"Ті-Модел Форд","to":"Ден Ауербах"},{"from":"Вес Монтгомері","to":"Джордж Бенсон"},{"from":"Фетс Доміно","to":"Джиммі Докінс"},{"from":"Генк Марвін","to":"Девід Гілмор"},{"from":"Чак Беррі","to":"The Beatles"},{"from":"Чак Беррі","to":"The Rolling Stones"},{"from":"Чак Беррі","to":"Ангус Янг"},{"from":"Чак Беррі","to":"Девід Гілмор"},{"from":"Чак Беррі","to":"Кіт Річардс"},{"from":"Чарлз Айвз","to":"Джон Фей"},{"from":"Чарлі Крісчен","to":"Бі Бі Кінг"},{"from":"Чарлі Крісчен","to":"Джордж Бенсон"},{"from":"Чарлі Крісчен","to":"Вес Монтгомері"},{"from":"Чарлі Паттон","to":"Сан Гаус"},{"from":"Чет Аткінс","to":"Марк Нопфлер"},{"from":"Пітер Грін","to":"Гері Мур"},{"from":"Ерік Клептон","to":"Гері Мур"},{"from":"Альберт Кінг","to":"Гері Мур"},{"from":"Бі Бі Кінг","to":"Гері Мур"},{"from":"Альберт Коллінз","to":"Гері Мур"},{"from":"Джимі Гендрікс","to":"Гері Мур"},{"from":"Джефф Бек","to":"Гері Мур"},{"from":"Отіс Раш","to":"Гері Мур"},{"from":"Генк Марвін","to":"Гері Мур"},{"from":"Гері Мур","to":"Def Leppard"},{"from":"Гері Мур","to":"Джо Бонамасса"},{"from":"Гері Мур","to":"Кірк Гемметт"},{"from":"Гері Мур","to":"Закк Вайлд"},{"from":"Гері Мур","to":"Джон Сайкс"},{"from":"Гері Мур","to":"Слеш"},{"from":"Гері Мур","to":"Даг Олдріч"},{"from":"Слеш","to":"Guns N' Roses"},{"from":"Джефф Бек","to":"Слеш"},{"from":"Джиммі Пейдж","to":"Слеш"},{"from":"Кіт Річардс","to":"Слеш"},{"from":"Джимі Гендрікс","to":"Слеш"},{"from":"Джимі Гендрікс","to":"Кірк Гемметт"},{"from":"Джефф Бек","to":"Кірк Гемметт"},{"from":"Джимі Гендрікс","to":"Закк Вайлд"}],"canvas":{"w":2040,"h":2640}};
+
+// Draggable panels
+document.querySelectorAll('.draggable').forEach(panel=>{
+  const handle=panel.querySelector('.drag-handle');
+  let dx=0,dy=0,px=0,py=0,isDragging=false;
+  handle.addEventListener('mousedown',e=>{
+    e.preventDefault();e.stopPropagation();
+    isDragging=true;
+    px=e.clientX;py=e.clientY;
+    // Convert current CSS position to top/left
+    const r=panel.getBoundingClientRect();
+    panel.style.top=r.top+'px';panel.style.left=r.left+'px';
+    panel.style.right='auto';panel.style.bottom='auto';panel.style.transform='none';
+    document.addEventListener('mousemove',onMove);
+    document.addEventListener('mouseup',onUp);
+  });
+  function onMove(e){
+    if(!isDragging)return;
+    dx=e.clientX-px;dy=e.clientY-py;px=e.clientX;py=e.clientY;
+    const t=parseInt(panel.style.top)||0;
+    const l=parseInt(panel.style.left)||0;
+    panel.style.top=(t+dy)+'px';panel.style.left=(l+dx)+'px';
+  }
+  function onUp(){isDragging=false;document.removeEventListener('mousemove',onMove);document.removeEventListener('mouseup',onUp)}
+});
+
+let isDark=true,selectedNode=null,hoveredNode=null,activeStyle=null;
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),searchInput=document.getElementById('search'),infoPanel=document.getElementById('info'),infoCont=document.getElementById('info-content'),themeBtn=document.getElementById('themeBtn'),legendItems=document.getElementById('legend-items');
+let W,H,scale=1,offsetX=0,offsetY=0,dragging=false,dragStartX,dragStartY,dragMoved=false;
+const bgStars=Array.from({length:500},()=>({x:Math.random()*2800-300,y:Math.random()*3200-300,r:Math.random()*1.2+.2,a:Math.random()*.35+.08}));
+const STYLES=[
+{key:'дельта',label:'Дельта-блюз',color:'#C49520'},
+{key:'чиказ|чікаго|електрик',label:'Чиказький блюз',color:'#1E90FF'},
+{key:'техас',label:'Техаський блюз',color:'#FF8C00'},
+{key:'блюз-рок',label:'Блюз-рок',color:'#4169E1'},
+{key:'хард-рок|метал',label:'Хард-рок / метал',color:'#C03030'},
+{key:'рок-н-рол',label:'Рок-н-ролл',color:'#DC143C'},
+{key:'джаз|фьюжн|боп|свінг',label:'Джаз',color:'#9370DB'},
+{key:'фолк|кантрі',label:'Фолк / кантрі',color:'#30A050'},
+{key:'соул|ритм',label:'Соул / R&B',color:'#DA70D6'},
+{key:'блюз',label:'Блюз',color:'#5A9AC8'}];
+function matchesStyle(ns,sk){if(!ns)return false;const s=ns.toLowerCase();return sk.split('|').some(k=>s.includes(k))}
+function getColorForNode(style){const s=(style||'').toLowerCase();for(const st of STYLES){if(st.key.split('|').some(k=>s.includes(k)))return st.color}return isDark?'#607080':'#8090a0'}
+STYLES.forEach(st=>{const el=document.createElement('div');el.className='leg-item';el.innerHTML=`<span class="leg-dot" style="background:${st.color}"></span>${st.label}`;el.dataset.key=st.key;el.addEventListener('click',()=>{if(activeStyle===st.key){activeStyle=null;el.classList.remove('active')}else{document.querySelectorAll('.leg-item').forEach(e=>e.classList.remove('active'));activeStyle=st.key;el.classList.add('active')}selectedNode=null;infoPanel.style.display='none';draw()});legendItems.appendChild(el)});
+function resize(){W=window.innerWidth;H=window.innerHeight;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+window.addEventListener('resize',()=>{resize();draw()});resize();
+const childrenMap={},parentsMap={},nodeMap={};
+DATA.edges.forEach(e=>{(childrenMap[e.from]??=[]).push(e.to);(parentsMap[e.to]??=[]).push(e.from)});
+DATA.nodes.forEach(n=>nodeMap[n.id]=n);
+const allIds=DATA.nodes.map(n=>n.id);
+const cw=DATA.canvas.w,ch=DATA.canvas.h;
+scale=Math.min(W/cw,H/ch)*.88;
+offsetX=(W-cw*scale)/2;offsetY=(H-ch*scale)/2+30;
+function sp(x,y){return{x:x*scale+offsetX,y:y*scale+offsetY}}
+function wp(sx,sy){return{x:(sx-offsetX)/scale,y:(sy-offsetY)/scale}}
+themeBtn.addEventListener('click',()=>{isDark=!isDark;document.body.className=isDark?'dark':'light';themeBtn.textContent=isDark?'🌙':'☀️';draw()});
+function draw(){
+ctx.clearRect(0,0,W,H);
+if(isDark){bgStars.forEach(s=>{const p=sp(s.x,s.y);ctx.globalAlpha=s.a*.3;ctx.fillStyle='#c0d0e8';ctx.beginPath();ctx.arc(p.x,p.y,s.r*Math.min(scale,.7)*.6,0,Math.PI*2);ctx.fill()})}
+ctx.globalAlpha=1;
+const connected=new Set(),hlEdges=new Set();
+let styleNodes=null;
+if(activeStyle){styleNodes=new Set();allIds.forEach(id=>{if(matchesStyle(nodeMap[id].style,activeStyle))styleNodes.add(id)})}
+if(selectedNode){(childrenMap[selectedNode]||[]).forEach(c=>connected.add(c));(parentsMap[selectedNode]||[]).forEach(p=>connected.add(p));DATA.edges.forEach((e,i)=>{if(e.from===selectedNode||e.to===selectedNode)hlEdges.add(i)})}
+DATA.edges.forEach((e,i)=>{
+const fn=nodeMap[e.from],tn=nodeMap[e.to];if(!fn||!tn)return;
+const p1=sp(fn.x,fn.y),p2=sp(tn.x,tn.y),hl=hlEdges.has(i),isOut=selectedNode&&e.from===selectedNode;
+const dx=p2.x-p1.x,dy=p2.y-p1.y,dist=Math.hypot(dx,dy);if(dist<2)return;
+const nodeR=6*Math.min(scale,1.5)+4,ratio=Math.max(0,1-nodeR/dist);
+const ex=p1.x+dx*ratio,ey=p1.y+dy*ratio,angle=Math.atan2(dy,dx);
+let color,lineAlpha,arrowAlpha;
+if(selectedNode&&hl){color=isOut?'#40c080':'#d08040';lineAlpha=.7;arrowAlpha=.9}
+else{const dimEdge=activeStyle&&!(styleNodes&&styleNodes.has(e.from)&&styleNodes.has(e.to));color=isDark?'#ffffff':'#000000';lineAlpha=dimEdge?(isDark?.02:.03):(isDark?.06:.08);arrowAlpha=dimEdge?(isDark?.04:.05):(isDark?.12:.15)}
+ctx.globalAlpha=lineAlpha;ctx.strokeStyle=color;ctx.lineWidth=hl?2.5:.4;
+ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(ex,ey);ctx.stroke();
+const aLen=hl?14:8,aW=.3;
+ctx.globalAlpha=arrowAlpha;ctx.fillStyle=color;ctx.beginPath();
+ctx.moveTo(ex,ey);ctx.lineTo(ex-aLen*Math.cos(angle-aW),ey-aLen*Math.sin(angle-aW));ctx.lineTo(ex-aLen*Math.cos(angle+aW),ey-aLen*Math.sin(angle+aW));ctx.closePath();ctx.fill();ctx.globalAlpha=1});
+const fs=Math.max(9,Math.min(13,11/Math.sqrt(scale)));
+allIds.forEach(id=>{
+const n=nodeMap[id],p=sp(n.x,n.y);
+if(p.x<-150||p.x>W+150||p.y<-80||p.y>H+80)return;
+const col=getColorForNode(n.style),isSel=id===selectedNode,isCon=connected.has(id),isHov=id===hoveredNode;
+const inStyle=styleNodes?styleNodes.has(id):false;
+const dimmed=(selectedNode&&!isSel&&!isCon)||(activeStyle&&!selectedNode&&!inStyle);
+const bright=inStyle&&!selectedNode;
+const r=(isSel?8:isHov?7:bright?6:5)*Math.min(scale,1.5);
+ctx.globalAlpha=dimmed?.08:1;
+if(isSel||isHov){const g=ctx.createRadialGradient(p.x,p.y,r*.5,p.x,p.y,r*4);g.addColorStop(0,col+(isDark?'60':'40'));g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r*4,0,Math.PI*2);ctx.fill()}
+else if(bright){const g=ctx.createRadialGradient(p.x,p.y,r*.5,p.x,p.y,r*2.5);g.addColorStop(0,col+(isDark?'50':'30'));g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r*2.5,0,Math.PI*2);ctx.fill()}
+ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+if(isDark){ctx.fillStyle='#fff';ctx.globalAlpha=dimmed?.03:.5;ctx.beginPath();ctx.arc(p.x,p.y,r*.3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=dimmed?.08:1}
+if(scale>.3||isSel||isCon||isHov||bright){ctx.font=`${isSel||bright?'bold ':''}${fs}px 'Segoe UI',sans-serif`;ctx.fillStyle=isSel?(isDark?'#e0f0ff':'#1a4080'):isCon?(isDark?'#a0c8e8':'#3060a0'):bright?col:(isDark?'#708090':'#5a6a7a');ctx.textBaseline='middle';ctx.fillText(id,p.x+r+5,p.y)}
+ctx.globalAlpha=1})}
+canvas.addEventListener('wheel',e=>{e.preventDefault();const mx=e.clientX,my=e.clientY,f=e.deltaY<0?1.15:1/1.15,ns=Math.max(.06,Math.min(6,scale*f));offsetX=mx-(mx-offsetX)*(ns/scale);offsetY=my-(my-offsetY)*(ns/scale);scale=ns;draw()},{passive:false});
+canvas.addEventListener('mousedown',e=>{dragging=true;dragMoved=false;dragStartX=e.clientX;dragStartY=e.clientY;canvas.style.cursor='grabbing'});
+canvas.addEventListener('mousemove',e=>{if(dragging){const dx=e.clientX-dragStartX,dy=e.clientY-dragStartY;if(Math.abs(dx)>2||Math.abs(dy)>2)dragMoved=true;offsetX+=dx;offsetY+=dy;dragStartX=e.clientX;dragStartY=e.clientY;draw();return}const w=wp(e.clientX,e.clientY);let closest=null,closestD=22/scale;allIds.forEach(id=>{const n=nodeMap[id],d=Math.hypot(n.x-w.x,n.y-w.y);if(d<closestD){closestD=d;closest=id}});if(closest!==hoveredNode){hoveredNode=closest;canvas.style.cursor=closest?'pointer':'grab';draw()}});
+canvas.addEventListener('mouseup',()=>{if(!dragMoved&&hoveredNode){activeStyle=null;document.querySelectorAll('.leg-item').forEach(e=>e.classList.remove('active'));selectNode(hoveredNode)}else if(!dragMoved){selectedNode=null;infoPanel.style.display='none';draw()}dragging=false;canvas.style.cursor=hoveredNode?'pointer':'grab'});
+function selectNode(id){selectedNode=id;const n=nodeMap[id]||{},preds=parentsMap[id]||[],succs=childrenMap[id]||[];
+let h=`<span class="close-btn" onclick="selectedNode=null;infoPanel.style.display='none';draw()">✕</span>`;
+h+=`<h3>${id}</h3>`;if(n.birth)h+=`<div class="years">${n.birth}${n.death?' – '+n.death:''}</div>`;if(n.style)h+=`<div class="style">${n.style}</div>`;
+if(preds.length){h+='<div class="links"><b class="pred">← попередники:</b><br>';preds.forEach(p=>h+=`<span class="pred" onclick="selectNode(\'${p.replace(/'/g,"\\'")}\')">${p}</span>`);h+='</div>'}
+if(succs.length){h+='<div class="links"><b class="succ">→ послідовники:</b><br>';succs.forEach(s=>h+=`<span class="succ" onclick="selectNode(\'${s.replace(/'/g,"\\'")}\')">${s}</span>`);h+='</div>'}
+infoCont.innerHTML=h;infoPanel.style.display='block';draw()}
+searchInput.addEventListener('input',e=>{const q=e.target.value.toLowerCase();if(!q){selectedNode=null;infoPanel.style.display='none';draw();return}const m=allIds.find(id=>id.toLowerCase().includes(q));if(m){activeStyle=null;document.querySelectorAll('.leg-item').forEach(e=>e.classList.remove('active'));selectNode(m);const n=nodeMap[m];offsetX=W/2-n.x*scale;offsetY=H/2-n.y*scale;draw()}});
+draw();
+</script></body></html>
